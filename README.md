@@ -19,6 +19,7 @@ Each game has two ways to play:
 | **Checkers** | Capture every piece on the board. Mandatory captures, promotions to kings, and draw rules included. |
 | **Battleships** | Hunter-killer on the high seas. Place your five-ship fleet, then take turns firing at the enemy grid until one fleet is sunk. |
 | **Chess** | Full rules: castling, en passant, pawn promotion, check, checkmate, stalemate, the fifty-move rule, and insufficient material. |
+| **Backgammon** | Race 15 checkers home and bear them all off. Doubles, bar-entry, hitting blots, and compulsory maximum-dice play. |
 
 ## How it works
 

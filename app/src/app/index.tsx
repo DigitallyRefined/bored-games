@@ -4,6 +4,7 @@ import { TicTacToePreview } from '@/components/TicTacToePreview';
 import { CheckersPreview } from '@/components/CheckersPreview';
 import { BattleshipPreview } from '@/components/BattleshipPreview';
 import { ChessPreview } from '@/components/ChessPreview';
+import { BackgammonPreview } from '@/components/BackgammonPreview';
 import { Fonts, FontSize, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 import { StatusBar } from 'expo-status-bar';
@@ -46,6 +47,13 @@ const games: GameInfo[] = [
     description: 'Checkmate the king with castles and queens',
     href: '/games/chess',
     preview: <ChessPreview />,
+  },
+  {
+    slug: 'backgammon',
+    name: 'Backgammon',
+    description: 'Race your checkers home on the wooden points',
+    href: '/games/backgammon',
+    preview: <BackgammonPreview />,
   },
 ];
 
