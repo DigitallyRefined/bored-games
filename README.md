@@ -129,9 +129,10 @@ services:
 Debug and release APKs are built with Gradle inside Docker using
 [`build-android.sh`](./build-android.sh) and [`Dockerfile.android`](./Dockerfile.android).
 Docker is the only host requirement — no Node, JDK, or Android SDK install is
-needed. The first run builds the image and downloads Gradle dependencies, which
-takes a while; later runs reuse the cached image and the local caches in
-`.cache/` (git-ignored).
+needed. The first run builds the small builder image and provisions the Android
+SDK/NDK/CMake plus Gradle/npm caches in `$HOME/.cache` (shared with
+`../android-ip-camera` when present); later runs reuse those caches. Set
+`ANDROID_CACHE_DIR` to use a different cache location.
 
 ### Debug APK (default)
 
@@ -139,7 +140,7 @@ takes a while; later runs reuse the cached image and the local caches in
 ./build-android.sh
 ```
 
-The debug APK is written to `build/apk/app-debug.apk`.
+The debug APK is written to `app/build/apk/app-debug.apk`.
 
 ### Signed release APK
 
@@ -180,7 +181,7 @@ Then build with the release flag:
   --properties keystore.properties
 ```
 
-The signed APK is written to `build/apk/app-release.apk`. After a successful
+The signed APK is written to `app/build/apk/app-release.apk`. After a successful
 release build the script verifies the APK and prints its signing information
 (signing schemes, certificate DN and digests, key algorithm/size).
 
@@ -188,7 +189,7 @@ The `storeFile` value in your properties file is ignored: the script mounts the
 keystore into the container and rewrites `storeFile` to its path inside the
 container. Since `expo prebuild` regenerates the git-ignored `android/` directory
 (and wipes manual Gradle edits), the script also runs
-[`scripts/patch-release-signing.js`](./scripts/patch-release-signing.js) to point
+[`scripts/patch-release-signing.js`](./app/scripts/patch-release-signing.js) to point
 the release build type at your keystore.
 
 ### Options

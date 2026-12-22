@@ -1,0 +1,8 @@
+# Keep the build context as small as possible - only what the image builds need.
+# The repo sources and signing secrets are bind-mounted at run time instead.
+*
+!Dockerfile
+!Dockerfile.android
+!api/
+!shared/
+!scripts/docker/

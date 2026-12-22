@@ -1,53 +1,80 @@
-# Build environment for the Expo SDK 57 / React Native 0.86 Android APKs.
+# syntax=docker/dockerfile:1
+# check=skip=FromPlatformFlagConstDisallowed
 #
-# - JDK 17 (AGP 8.12 requirement, also satisfies the gradle-daemon-jvm toolchain
-#   pinned by plugins/withAndroidBuildSetup.js)
-# - Node.js 22.13+ (Expo SDK 57 minimum)
-# - Android SDK: platform 36, build-tools 36.0.0, NDK 27.1.12297006 and CMake
-#   3.22.1 (react-native-reanimated and react-native-worklets compile native
-#   code with CMake from source during the Gradle build)
+# =============================================================================
+# bored-games - Docker Android builder
+# =============================================================================
 #
-# No project source is COPY'd in; the build script bind-mounts the repo.
+# Based on the android-ip-camera Docker builder image. It only ships the JDK,
+# Node.js, the Android command-line tools and basic build tools. The Android
+# SDK/NDK and the Gradle/npm caches are installed into the bind-mounted /cache
+# directory on first use, so they are shared with the android-ip-camera project
+# (which mounts the same $HOME/.cache directory) and reused between runs.
+#
+# Gradle's daemon is disabled (GRADLE_OPTS below): a daemon cannot survive the
+# end of a `docker run` container, so starting one only wastes time and leaves
+# stale daemon registries in the cache.
+#
+# Use ./build-android.sh to build the debug or release APK. It mounts
+# $HOME/.cache at /cache and provisions the required SDK packages there.
+# =============================================================================
 
-FROM eclipse-temurin:17-jdk-jammy
+# The Android NDK only ships x86_64 Linux host tools, so a native arm64
+# container cannot run its clang. Pin the image to linux/amd64: on x86_64 hosts
+# that is native, and on ARM hosts (Apple Silicon, ARM Linux) Docker runs it
+# through x86_64 emulation, which Docker Desktop sets up automatically. The
+# constant platform trips BuildKit's FromPlatformFlagConstDisallowed lint, which
+# is skipped deliberately at the top of this file.
+FROM --platform=linux/amd64 eclipse-temurin:21-jdk
+
+# Everything expensive lives in the mounted /cache and is provisioned by the
+# entry point. Only the SDK command-line tools and build tools are in the image.
+ENV CACHE_DIR=/cache \
+    ANDROID_HOME=/cache/android-sdk \
+    ANDROID_SDK_ROOT=/cache/android-sdk \
+    ANDROID_NDK_HOME=/cache/android-sdk/ndk/27.2.12479018 \
+    GRADLE_USER_HOME=/cache/gradle \
+    RUSTUP_HOME=/cache/rustup \
+    CARGO_HOME=/cache/cargo \
+    GRADLE_OPTS="-Dorg.gradle.daemon=false" \
+    PATH="/cache/cargo/bin:/opt/cmdline-tools/bin:/cache/android-sdk/platform-tools:${PATH}"
+
+ARG ANDROID_CMD_TOOLS_VERSION=11076708
+
+WORKDIR /workspace
+
+# Build tools for Gradle. The package list and command-line tools install match
+# android-ip-camera's builder so Docker can reuse those image layers.
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends \
+      ca-certificates curl unzip git build-essential rustup \
+ && rustup --version \
+ && rm -rf /var/lib/apt/lists/*
+
+# Install only the Android command-line tools; sdkmanager downloads the SDK and
+# NDK into $ANDROID_HOME (the mounted cache) on first run.
+RUN mkdir -p /opt/cmdline-tools \
+ && curl -fSL -o /tmp/cmdline-tools.zip \
+      "https://dl.google.com/android/repository/commandlinetools-linux-${ANDROID_CMD_TOOLS_VERSION}_latest.zip" \
+ && unzip -q /tmp/cmdline-tools.zip -d /opt/cmdline-tools \
+ && mv /opt/cmdline-tools/cmdline-tools/* /opt/cmdline-tools/ \
+ && rmdir /opt/cmdline-tools/cmdline-tools \
+ && rm -f /tmp/cmdline-tools.zip
 
 ARG NODE_VERSION=22.13.1
-ARG ANDROID_CMD_LINE_TOOLS=11076708
-ARG ANDROID_PLATFORM=android-36
-ARG ANDROID_BUILD_TOOLS=36.0.0
-ARG ANDROID_NDK=27.1.12297006
-ARG ANDROID_CMAKE=3.22.1
-
-ENV ANDROID_HOME=/opt/android-sdk \
-    ANDROID_SDK_ROOT=/opt/android-sdk \
-    ANDROID_USER_HOME=/opt/android-home \
-    GRADLE_USER_HOME=/opt/gradle-cache \
-    npm_config_cache=/opt/npm-cache \
-    EXPO_ENABLE_TELEMETRY=0 \
-    PATH=/opt/android-sdk/cmdline-tools/latest/bin:/opt/android-sdk/platform-tools:$PATH
-
-RUN apt-get update \
-    && apt-get install -y --no-install-recommends \
-        ca-certificates curl unzip git \
-    && rm -rf /var/lib/apt/lists/*
-
 RUN curl -fsSLo /tmp/node.tar.gz \
         "https://nodejs.org/dist/v${NODE_VERSION}/node-v${NODE_VERSION}-linux-x64.tar.gz" \
-    && tar -xzf /tmp/node.tar.gz -C /usr/local --strip-components=1 \
-    && rm /tmp/node.tar.gz \
-    && node --version \
-    && npm --version
+ && tar -xzf /tmp/node.tar.gz -C /usr/local --strip-components=1 \
+ && rm /tmp/node.tar.gz \
+ && node --version \
+ && npm --version
 
-RUN mkdir -p /opt/android-sdk/cmdline-tools /opt/gradle-cache /opt/npm-cache /opt/android-home \
-    && curl -fsSLo /tmp/cmdline-tools.zip \
-        "https://dl.google.com/android/repository/commandlinetools-linux-${ANDROID_CMD_LINE_TOOLS}_latest.zip" \
-    && unzip -q /tmp/cmdline-tools.zip -d /tmp \
-    && mv /tmp/cmdline-tools /opt/android-sdk/cmdline-tools/latest \
-    && rm /tmp/cmdline-tools.zip \
-    && yes | sdkmanager --licenses > /dev/null \
-    && sdkmanager \
-        "platform-tools" \
-        "platforms;${ANDROID_PLATFORM}" \
-        "build-tools;${ANDROID_BUILD_TOOLS}" \
-        "ndk;${ANDROID_NDK}" \
-        "cmake;${ANDROID_CMAKE}"
+ENV ANDROID_USER_HOME=/cache/android-home \
+    npm_config_cache=/cache/npm \
+    EXPO_ENABLE_TELEMETRY=0
+
+COPY scripts/docker/entrypoint.sh /usr/local/bin/bored-games-build
+RUN chmod +x /usr/local/bin/bored-games-build
+
+ENTRYPOINT ["/usr/local/bin/bored-games-build"]
+CMD ["--help"]

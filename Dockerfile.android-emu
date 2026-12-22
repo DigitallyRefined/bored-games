@@ -1,7 +1,8 @@
 # Headless Android emulator image, extending the project's SDK build image.
 FROM expo-android:1
 
-RUN apt-get update \
+RUN mkdir -p /cache/android-sdk \
+    && apt-get update \
     && apt-get install -y --no-install-recommends \
         libpulse0 libnss3 libnspr4 libx11-6 libxext6 libxdamage1 libxfixes3 \
         libxcomposite1 libxrandr2 libxtst6 libxi6 libxcursor1 libxkbcommon0 \
@@ -20,6 +21,6 @@ ENV ANDROID_USER_HOME=/opt/android-home \
 # adb server inside this container; emulator console on 5554, adb on 5555.
 EXPOSE 5554 5555
 
-CMD ["/opt/android-sdk/emulator/emulator", "-avd", "emu", "-no-window", "-no-audio", "-no-boot-anim", \
+CMD ["/cache/android-sdk/emulator/emulator", "-avd", "emu", "-no-window", "-no-audio", "-no-boot-anim", \
      "-gpu", "swiftshader_indirect", "-no-snapshot", "-accel", "on", \
      "-memory", "3072", "-port", "5554"]

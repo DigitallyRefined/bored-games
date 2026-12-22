@@ -6,10 +6,9 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$ROOT"
 
 IMAGE="expo-android:1"
-CACHE_DIR="$ROOT/.cache"
-GRADLE_CACHE="$CACHE_DIR/gradle"
-NPM_CACHE="$CACHE_DIR/npm"
-ANDROID_HOME_CACHE="$CACHE_DIR/android-home"
+# Share the Android SDK/Gradle cache with ../android-ip-camera by mounting the
+# same host cache directory at /cache (matching its builder image layout).
+CACHE_DIR="${ANDROID_CACHE_DIR:-$HOME/.cache}"
 OUT_DIR="$ROOT/app/build/apk"
 RELEASE_PROPS_DIR="$ROOT/app/build/release"
 CONTAINER_KEYSTORE="/release/release.keystore"
@@ -114,15 +113,20 @@ fi
 echo "==> Building docker image: $IMAGE"
 docker build -f "$ROOT/Dockerfile.android" -t "$IMAGE" "$ROOT"
 
-mkdir -p "$GRADLE_CACHE" "$NPM_CACHE" "$ANDROID_HOME_CACHE"
+mkdir -p "$CACHE_DIR"
+
+echo "==> Preparing shared Android cache: $CACHE_DIR"
+docker run --rm \
+  "${DOCKER_UID_ARGS[@]}" \
+  -v "$CACHE_DIR:/cache" \
+  -e HOME=/tmp \
+  "$IMAGE" provision
 
 DOCKER_ARGS=(
   run --rm
   "${DOCKER_UID_ARGS[@]}"
   -v "$ROOT:/workspace"
-  -v "$GRADLE_CACHE:/opt/gradle-cache"
-  -v "$NPM_CACHE:/opt/npm-cache"
-  -v "$ANDROID_HOME_CACHE:/opt/android-home"
+  -v "$CACHE_DIR:/cache"
   -w /workspace
   -e HOME=/tmp
   -e CI=1
@@ -187,7 +191,11 @@ ls -lh "$OUT_DIR"
 if [ "$MODE" = "release" ] && [ -f "$RELEASE_APK" ]; then
   echo ""
   echo "==> Signing info for $(basename "$RELEASE_APK")"
-  docker run --rm -v "$OUT_DIR:/apk:ro" "$IMAGE" /bin/bash -lc '
+  docker run --rm \
+    -v "$OUT_DIR:/apk:ro" \
+    -v "$CACHE_DIR:/cache:ro" \
+    -e HOME=/tmp \
+    "$IMAGE" /bin/bash -lc '
     APKSIGNER="$(ls "$ANDROID_HOME"/build-tools/*/apksigner 2>/dev/null | sort -V | tail -1)"
     if [ -z "$APKSIGNER" ]; then
       echo "error: apksigner not found in the image" >&2
