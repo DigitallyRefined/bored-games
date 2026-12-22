@@ -12,7 +12,7 @@ const normalizedBaseUrl = baseUrl
 export default {
   name: "Bored Games",
   slug: "bored-games",
-  version: "0.0.1",
+  version: "0.0.2",
   orientation: "portrait",
   icon: "./assets/images/icon.png",
   scheme: "boredgames",
@@ -22,7 +22,7 @@ export default {
   },
   android: {
     package: "com.github.digitallyrefined.boredgames",
-    versionCode: 1,
+    versionCode: 2,
     adaptiveIcon: {
       backgroundColor: "#F0D9B5",
       foregroundImage: "./assets/images/android-icon-foreground.png",
