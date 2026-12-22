@@ -9,9 +9,9 @@ const CONTENT = WIDTH - PAD * 2;
 const GUTTER = CONTENT * 0.07;
 const PLAY = CONTENT - GUTTER;
 const CELL = PLAY / 6;
-const POINT_H = CELL * 1.9;
-const BAR_H = CELL * 0.66;
-const INNER_H = POINT_H * 4 + BAR_H;
+const BAR_H = CELL * 0.5;
+const POINT_H = (CONTENT - BAR_H) / 4;
+const INNER_H = CONTENT;
 
 function rowTop(row: number): number {
   return row * POINT_H + (row >= 2 ? BAR_H : 0);
@@ -45,8 +45,8 @@ function MiniChecker({ owner, size, left, top }: { owner: BackgammonOwner; size:
 
 export function BackgammonPreview() {
   const board = createInitialBoard();
-  const size = CELL * 0.8;
-  const step = size * 0.34;
+  const size = CELL * 0.72;
+  const step = size * 0.27;
   const barTop = 2 * POINT_H;
 
   return (

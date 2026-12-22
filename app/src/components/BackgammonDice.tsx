@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Animated, Easing, Text, View, StyleSheet, useAnimatedValue } from "react-native";
+import { Animated, Easing, Text, View, StyleSheet } from "react-native";
 
 import { DIE_GLYPHS } from "@/lib/backgammon";
 
@@ -18,7 +18,7 @@ const FACE_MS = 60;
 // (shake + spin) while cycling through random faces before settling on the
 // real roll. Dice shrinking during a turn (a die was played) just re-sync.
 export function BackgammonDice({ dice, color, size = 30 }: BackgammonDiceProps) {
-  const shake = useAnimatedValue(0);
+  const shake = useRef(new Animated.Value(0)).current;
   const [display, setDisplay] = useState<number[]>(dice);
   const prevKey = useRef<string | null>(null);
 
